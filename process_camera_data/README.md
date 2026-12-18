@@ -1,4 +1,7 @@
-# Camera images: organization, corrections, timelapse, cleanup
+# Camera data processing (process_camera_data)
+
+These scripts live in `process_camera_data` in the
+[Deltares-research/eddycov](https://github.com/Deltares-research/eddycov) repository.
 
 Follow these steps in order. Copy **or** move the images, correct any camera
 clock mistakes, render the timelapse, and finally clean up empty source folders.
@@ -7,10 +10,12 @@ For the full collection, see the [complete P-drive example](#complete-p-drive-ex
 
 ## 1. Prepare
 
-Use Windows PowerShell 7 (`pwsh`) and run commands from the project directory:
+Use PowerShell 7 (`pwsh`) and run commands from the repository's
+`process_camera_data` directory. Replace `username` with your Windows username
+and adjust the clone location if needed:
 
 ```powershell
-cd 'C:\Users\wesdorp\Github\timelapse_camera'
+cd 'C:\Users\username\Github\eddycov\process_camera_data'
 ```
 
 Confirm your backups before moving or renaming files. Start with a small test
@@ -18,10 +23,13 @@ set. Examples below use `.\saeftinghe` as the original source and
 `.\saeftinghe-organized` as the output root; substitute your actual paths.
 Keep the organized root outside the original source.
 
-Inventory creation needs ExifTool.
+Inventory creation needs ExifTool, installed separately.
 The inventory script defaults to `exiftool\exiftool.exe` beside the script.
-Keep the accompanying `exiftool_files` folder beside that executable.
+For that layout, place the executable in `process_camera_data\exiftool` locally
+and keep the accompanying `exiftool_files` folder beside that executable.
 For another installation, supply its executable path using `-ExifTool`.
+Do not commit the ExifTool installation, image collections, generated inventory
+CSVs, or output videos to the repository.
 
 The scripts use metadata `DateTimeOriginal` exactly as recorded, treating it as
 UTC. No timezone conversion, clock correction, or modification-date fallback.
@@ -55,7 +63,8 @@ saeftinghe\
 The camera folder names are listed near the top of the inventory script and can
 be edited. ExifTool reads each camera recursively in one call.
 
-Open `camera-inventory.csv` and check its dates and proposed destinations:
+Open `camera-inventory.csv` in `process_camera_data` and check its dates and
+proposed destinations:
 
 ```text
 saeftinghe-organized\
@@ -226,7 +235,7 @@ free space first. These are instructions only; nothing runs automatically.
 ### 1. Set paths
 
 ```powershell
-cd 'C:\Users\wesdorp\Github\timelapse_camera'
+cd 'C:\Users\username\Github\eddycov\process_camera_data'
 $SourceRoot = 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe'
 $OrganizedRoot = 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe-organized'
 $ManifestPath = '.\camera-inventory-p.csv'
@@ -239,7 +248,7 @@ $Month = '2026-11'
 .\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -ManifestPath $ManifestPath -ExifTool '.\exiftool\exiftool.exe'
 ```
 
-Open `camera-inventory-p.csv` in the project directory and inspect the dates
+Open `camera-inventory-p.csv` in `process_camera_data` and inspect the dates
 and destinations. Archive an existing inventory before generating another;
 do not reuse a completed or partial inventory blindly.
 
