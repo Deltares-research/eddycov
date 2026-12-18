@@ -3,7 +3,8 @@ param(
     [string] $SourceRoot = 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe',
     [Parameter(Mandatory)] [string] $DestinationRoot,
     [string] $ManifestPath = '.\camera-inventory.csv',
-    [string] $ExifTool = "$PSScriptRoot\exiftool\exiftool.exe"
+    [string] $ExifTool = "$PSScriptRoot\exiftool\exiftool.exe",
+    [ValidateSet('cam1', 'cam2', 'cam3')] [string] $Camera
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,9 +25,11 @@ $cameras = [ordered]@{
 }
 
 foreach ($folder in $cameras.Keys) {
-    $camera = $cameras[$folder]
+    $cameraId = $cameras[$folder]
+    if ($Camera -and $cameraId -ne $Camera) { continue }
+
     $cameraPath = Join-Path $SourceRoot $folder
-    Write-Host "Reading metadata for $camera..."
+    Write-Host "Reading metadata for $cameraId..."
 
     $metadata = & $ExifTool -csv -r -ext jpg -ext jpeg -DateTimeOriginal $cameraPath
     if ($LASTEXITCODE -ne 0) { throw "ExifTool failed for $cameraPath. Discard this partial inventory." }
@@ -40,13 +43,13 @@ foreach ($folder in $cameras.Keys) {
                 [Globalization.CultureInfo]::InvariantCulture
             )
             $month = $date.ToString('yyyy-MM')
-            $filename = $camera + '_' + $date.ToString('yyyyMMddHHmmss') + 'UTC.jpg'
+            $filename = $cameraId + '_' + $date.ToString('yyyyMMddHHmmss') + 'UTC.jpg'
 
             [pscustomobject]@{
-                Camera = $camera
+                Camera = $cameraId
                 DateTimeOriginal = $_.DateTimeOriginal
                 SourcePath = [IO.Path]::GetFullPath($_.SourceFile)
-                DestinationPath = Join-Path $DestinationRoot "$month\$camera\$filename"
+                DestinationPath = Join-Path $DestinationRoot "$month\$cameraId\$filename"
             }
         }
     } | Export-Csv -LiteralPath $ManifestPath -NoTypeInformation -Encoding utf8 -Append

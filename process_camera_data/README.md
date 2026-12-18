@@ -63,6 +63,16 @@ saeftinghe\
 The camera folder names are listed near the top of the inventory script and can
 be edited. ExifTool reads each camera recursively in one call.
 
+To scan one camera at a time, use `-Camera cam1`, `-Camera cam2`, or
+`-Camera cam3`, with a different `-ManifestPath` for each scan. For example:
+
+```powershell
+.\New-CameraInventory.ps1 -SourceRoot '.\saeftinghe' -DestinationRoot '.\saeftinghe-organized' -Camera cam1 -ManifestPath '.\camera-inventory-cam1.csv'
+```
+
+Omit `-Camera` to scan all three as above. Inspect and organize each separate
+manifest individually using `-ManifestPath` in the organization commands.
+
 Open `camera-inventory.csv` in `process_camera_data` and check its dates and
 proposed destinations:
 
@@ -248,9 +258,31 @@ $Month = '2026-11'
 .\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -ManifestPath $ManifestPath -ExifTool '.\exiftool\exiftool.exe'
 ```
 
-Open `camera-inventory-p.csv` in `process_camera_data` and inspect the dates
-and destinations. Archive an existing inventory before generating another;
-do not reuse a completed or partial inventory blindly.
+Alternatively, run cameras independently with separate manifests:
+
+```powershell
+.\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam1 -ManifestPath '.\camera-inventory-p-cam1.csv' -ExifTool '.\exiftool\exiftool.exe'
+.\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam2 -ManifestPath '.\camera-inventory-p-cam2.csv' -ExifTool '.\exiftool\exiftool.exe'
+.\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam3 -ManifestPath '.\camera-inventory-p-cam3.csv' -ExifTool '.\exiftool\exiftool.exe'
+```
+
+After all three scans succeed, inspect their manifests and any duplicate reports.
+To combine the manifests for the following organization steps:
+
+```powershell
+@('.\camera-inventory-p-cam1.csv', '.\camera-inventory-p-cam2.csv', '.\camera-inventory-p-cam3.csv') |
+    ForEach-Object { Import-Csv -LiteralPath $_ -ErrorAction Stop } |
+    Export-Csv -LiteralPath '.\camera-inventory-p-all.csv' -NoTypeInformation -NoClobber
+$ManifestPath = '.\camera-inventory-p-all.csv'
+```
+
+If combining fails, discard any partial combined CSV before trying again. The
+combine command does not create a duplicate report. Alternatively, set
+`$ManifestPath` to each inspected camera manifest and organize them separately.
+
+Open the manifest in `process_camera_data` and inspect the dates and
+destinations. Archive an existing inventory before generating another; do not
+reuse a completed or partial inventory blindly.
 
 ### 3. Copy OR move, not both
 
