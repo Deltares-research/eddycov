@@ -328,13 +328,17 @@ that month's existing video.
 After verifying the organized images and videos, preview:
 
 ```powershell
-.\Remove-EmptyCameraFolders.ps1 -Root $SourceRoot
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 1 - EC to reed'
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 2 - EC to solar panels'
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 3 - solar panels to EC'
 ```
 
 After checking the preview:
 
 ```powershell
-.\Remove-EmptyCameraFolders.ps1 -Root $SourceRoot -Apply
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 1 - EC to reed' -Apply
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 2 - EC to solar panels' -Apply
+.\Remove-EmptyCameraFolders.ps1 -Root 'P:\eddycovariancemetingen\1.DATA\2. Cameras\Saeftinghe\Camera 3 - solar panels to EC' -Apply
 ```
 
 The original `Saeftinghe` root remains, as do all folders containing files.
