@@ -29,9 +29,9 @@ foreach ($folder in $cameras.Keys) {
     if ($Camera -and $cameraId -ne $Camera) { continue }
 
     $cameraPath = Join-Path $SourceRoot $folder
-    Write-Host "Reading metadata for $cameraId..."
+    Write-Host "Reading metadata for $cameraId... ExifTool first counts files, then reports progress every 1000 files."
 
-    $metadata = & $ExifTool -csv -r -ext jpg -ext jpeg -DateTimeOriginal $cameraPath
+    $metadata = & $ExifTool -csv -r -ext jpg -ext jpeg -progress1000 -DateTimeOriginal $cameraPath
     if ($LASTEXITCODE -ne 0) { throw "ExifTool failed for $cameraPath. Discard this partial inventory." }
 
     $metadata | ConvertFrom-Csv | ForEach-Object {

@@ -61,7 +61,9 @@ saeftinghe\
 ```
 
 The camera folder names are listed near the top of the inventory script and can
-be edited. ExifTool reads each camera recursively in one call.
+be edited. ExifTool reads each camera recursively in one call. It first counts
+files, then reports the current file number and total every 1000 files; the
+initial count may take time on a large or network drive.
 
 To scan one camera at a time, use `-Camera cam1`, `-Camera cam2`, or
 `-Camera cam3`, with a different `-ManifestPath` for each scan. For example:
