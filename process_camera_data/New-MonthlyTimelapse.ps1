@@ -77,7 +77,7 @@ try {
     # Each panel is 960x540. Cam 3 top left, cam 2 top right, cam 1 centered below.
     $filter = ''
     foreach ($i in 0..2) {
-        $filter += "[${i}:v]scale=960:540:force_original_aspect_ratio=decrease:eval=frame,pad=960:540:(ow-iw)/2:(oh-ih)/2:eval=frame,setsar=1,format=yuv420p," +
+        $filter += "[${i}:v]scale=960:540:force_original_aspect_ratio=decrease:eval=frame:in_range=full:out_range=limited,pad=960:540:(ow-iw)/2:(oh-ih)/2:eval=frame,setsar=1,format=yuv420p," +
             "drawtext=fontfile=${font}:text=$($cameras[$i]):x=10:y=10:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.5[p$i];"
     }
     # Temporarily express each frame's PTS in capture-time seconds for the UTC label.
@@ -87,13 +87,30 @@ try {
         "drawtext=fontfile=${font}:text=${timeText}:x=(480-text_w)/2:y=810-text_h/2:fontsize=32:fontcolor=white:box=1:boxcolor=black@0.7," +
         "setpts=N/(${Fps}*TB)"
 
-    # Keep frame counters intact when switching between photos and smaller placeholders.
-    & $Ffmpeg -y -reinit_filter 0 -f concat -safe 0 -i $lists[0] `
+    Write-Host "Rendering $($slotsUsed.Count) frames to $OutputPath..."
+    $lastReportedPercent = -1
+    & $Ffmpeg -y -loglevel error -nostats -progress pipe:1 -stats_period 1 `
+        -reinit_filter 0 -f concat -safe 0 -i $lists[0] `
         -reinit_filter 0 -f concat -safe 0 -i $lists[1] `
         -reinit_filter 0 -f concat -safe 0 -i $lists[2] `
-        -filter_complex $filter -frames:v $slotsUsed.Count -r $Fps -c:v libx264 -crf 20 -pix_fmt yuv420p $OutputPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "FFmpeg failed to render the timelapse (exit code $LASTEXITCODE)."
+        -filter_complex $filter -frames:v $slotsUsed.Count -r $Fps -c:v libx264 -crf 20 -pix_fmt yuv420p -color_range tv $OutputPath |
+        ForEach-Object {
+            if ($_ -match '^frame=(\d+)$') {
+                $renderedFrames = [math]::Min([int]$Matches[1], $slotsUsed.Count)
+                $percent = [int][math]::Floor(100 * $renderedFrames / $slotsUsed.Count)
+                Write-Progress -Activity 'Rendering monthly timelapse' `
+                    -Status "$renderedFrames / $($slotsUsed.Count) frames ($percent%)" `
+                    -PercentComplete $percent
+                if ($percent -ge $lastReportedPercent + 5 -or $percent -eq 100) {
+                    Write-Host "Rendering: $renderedFrames / $($slotsUsed.Count) frames ($percent%)"
+                    $lastReportedPercent = $percent
+                }
+            }
+        }
+    $renderExitCode = $LASTEXITCODE
+    Write-Progress -Activity 'Rendering monthly timelapse' -Completed
+    if ($renderExitCode -ne 0) {
+        throw "FFmpeg failed to render the timelapse (exit code $renderExitCode)."
     }
 }
 finally {

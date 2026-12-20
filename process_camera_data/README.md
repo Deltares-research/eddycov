@@ -62,7 +62,7 @@ saeftinghe\
 
 The camera folder names are listed near the top of the inventory script and can
 be edited. ExifTool reads each camera recursively in one call. It first counts
-files, then reports the current file number and total every 1000 files; the
+files, then reports the current file number and total every 500 files; the
 initial count may take time on a large or network drive.
 
 To scan one camera at a time, use `-Camera cam1`, `-Camera cam2`, or
@@ -74,6 +74,20 @@ To scan one camera at a time, use `-Camera cam1`, `-Camera cam2`, or
 
 Omit `-Camera` to scan all three as above. Inspect and organize each separate
 manifest individually using `-ManifestPath` in the organization commands.
+
+For unreliable or long scans, add `-Resume` together with `-Camera`. The script
+scans one folder at a time and saves completed folders in a `.checkpoints`
+directory beside the manifest. If a folder fails, rerun the same command;
+completed folders are reused and the failed folder is retried. The final
+manifest is created only after all folders succeed.
+
+Keep the source files unchanged throughout the scan and resume, and do not run
+two scans against the same manifest at once. The script checks filenames,
+sizes and modification times and rescans changed folders, but cannot detect
+edits that preserve all three. Place the manifest outside the selected camera
+folder. Keep the checkpoint directory until the scan finishes; it may be
+removed afterward. An existing final manifest must still be renamed or removed
+before a new scan.
 
 Open `camera-inventory.csv` in `process_camera_data` and check its dates and
 proposed destinations:
@@ -88,7 +102,7 @@ saeftinghe-organized\
 ```
 
 The inventory does not change any images. Rename or delete an old inventory
-before generating another. If inventory creation fails or is interrupted,
+before generating another. If a non-resumable scan fails or is interrupted,
 discard that partial CSV and generate a new one.
 
 For the full collection, omit `-SourceRoot` to use the original Saeftinghe source,
@@ -267,6 +281,21 @@ Alternatively, run cameras independently with separate manifests:
 .\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam2 -ManifestPath '.\camera-inventory-p-cam2.csv' -ExifTool '.\exiftool\exiftool.exe'
 .\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam3 -ManifestPath '.\camera-inventory-p-cam3.csv' -ExifTool '.\exiftool\exiftool.exe'
 ```
+
+For a resumable camera 2 scan, run this command and rerun it if a folder fails:
+
+```powershell
+.\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam2 -Resume -ManifestPath '.\camera-inventory-p-cam2.csv' -ExifTool '.\exiftool\exiftool.exe'
+```
+
+For a resumable camera 3 scan, run this command and rerun it if a folder fails:
+
+```powershell
+.\New-CameraInventory.ps1 -SourceRoot $SourceRoot -DestinationRoot $OrganizedRoot -Camera cam3 -Resume -ManifestPath '.\camera-inventory-p-cam3.csv' -ExifTool '.\exiftool\exiftool.exe'
+```
+
+Previous non-resumable scans cannot be resumed; use a new manifest path if a
+partial inventory already exists.
 
 After all three scans succeed, inspect their manifests and any duplicate reports.
 To combine the manifests for the following organization steps:
