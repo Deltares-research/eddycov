@@ -16,7 +16,7 @@ if (-not $PSBoundParameters.ContainsKey('OutputPath')) {
 $cameras = 'cam1', 'cam2', 'cam3'
 $epoch = [datetime]'2000-01-01'
 
-# Per camera: slot number (30 s steps since 2000) -> image path
+# Per camera: slot number (30 s steps since 2000) -> images in that slot
 $images = @{}
 foreach ($camera in $cameras) {
     $images[$camera] = @{}
@@ -24,7 +24,26 @@ foreach ($camera in $cameras) {
         $stamp = $_.BaseName -replace '^cam\d_', '' -replace 'UTC$', ''
         $time = [datetime]::ParseExact($stamp, 'yyyyMMddHHmmss', [Globalization.CultureInfo]::InvariantCulture)
         $slot = [long][math]::Floor(($time - $epoch).TotalSeconds / 30)
-        $images[$camera][$slot] = $_.FullName
+        $entry = $images[$camera][$slot]
+        if ($null -eq $entry) {
+            $images[$camera][$slot] = @{
+                Path = $_.FullName
+                FirstTime = $time
+                FirstPath = $_.FullName
+                LastTime = $time
+                LastPath = $_.FullName
+            }
+        } else {
+            $entry.Path = $_.FullName
+            if ($time -lt $entry.FirstTime) {
+                $entry.FirstTime = $time
+                $entry.FirstPath = $_.FullName
+            }
+            if ($time -gt $entry.LastTime) {
+                $entry.LastTime = $time
+                $entry.LastPath = $_.FullName
+            }
+        }
     }
 }
 
@@ -60,8 +79,38 @@ try {
     $lists = @()
     foreach ($camera in $cameras) {
         $lines = [Collections.Generic.List[string]]::new()
+        $reused = 0
+        $missing = 0
         foreach ($slot in $slotsUsed) {
-            $path = $images[$camera][$slot] ?? $black
+            $entry = $images[$camera][$slot]
+            if ($null -ne $entry) {
+                $path = $entry.Path
+            } else {
+                $path = $null
+                $midpoint = $epoch.AddSeconds($slot * 30 + 15)
+                $closestSeconds = 30
+                $previous = $images[$camera][($slot - 1)]
+                if ($null -ne $previous) {
+                    $seconds = ($midpoint - $previous.LastTime).TotalSeconds
+                    if ($seconds -le $closestSeconds) {
+                        $path = $previous.LastPath
+                        $closestSeconds = $seconds
+                    }
+                }
+                $next = $images[$camera][($slot + 1)]
+                if ($null -ne $next) {
+                    $seconds = ($next.FirstTime - $midpoint).TotalSeconds
+                    if ($seconds -le 30 -and ($null -eq $path -or $seconds -lt $closestSeconds)) {
+                        $path = $next.FirstPath
+                    }
+                }
+                if ($null -eq $path) {
+                    $path = $black
+                    $missing++
+                } else {
+                    $reused++
+                }
+            }
             $lines.Add("file '" + ($path -replace '\\', '/') + "'")
             $lines.Add("option framerate $Fps")
             $lines.Add("duration $duration")
@@ -72,6 +121,7 @@ try {
         $temporaryFiles.Add($list)
         [IO.File]::WriteAllLines($list, $lines)
         $lists += $list
+        Write-Host "${camera}: $reused frames reused; $missing frames without data."
     }
 
     # Each panel is 960x540. Cam 3 top left, cam 2 top right, cam 1 centered below.

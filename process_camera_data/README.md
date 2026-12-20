@@ -180,7 +180,8 @@ After checking the preview, apply the year correction:
 Use `-Years 1` for one year forward. You can also combine corrections, for
 example `-Years -1 -Days 2 -Hours -3` (preview first, then add `-Apply`).
 
-Offsets can be positive or negative and are applied in order: years, days, hours.
+Offsets can be positive or negative and are applied in order: years, days, hours,
+minutes (for example, `-Minutes 45`).
 Adding years to February 29 uses February 28 in a non-leap year.
 Only filenames like `cam1_20261112033757UTC.jpg` directly in the selected folder
 are renamed; subfolders and image metadata are untouched. Other filenames are
@@ -217,8 +218,11 @@ An existing output file is overwritten.
 The video is 1920x1080, with cam 3 top left, cam 2 top right, cam 1 centered
 below, and the camera names at the top left of each panel. The shared UTC slot
 time is centered in the unused lower-left area, beside cam 1. Images are
-matched in 30 s time slots, so the three panels always show the same moment.
-A camera with no image in a slot shows a black panel with "no data".
+matched in 30 s time slots. If a slot is empty, the nearest image within
+30 seconds of its midpoint is reused; ties favor the earlier image. The UTC
+label is the slot start, not necessarily the capture time of every panel.
+If no image is close enough, that panel shows "no data". Before rendering,
+the script reports reused and missing frame counts for each camera.
 Placeholders use JPEG like the photos, and different image resolutions are
 scaled and padded per frame without resetting the shared timeline. No input
 resolution is assumed for any camera: field settings may change resolution

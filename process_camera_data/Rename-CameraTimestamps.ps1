@@ -4,6 +4,7 @@ param(
     [int] $Years = 0,
     [int] $Days = 0,
     [int] $Hours = 0,
+    [int] $Minutes = 0,
     [switch] $Apply
 )
 
@@ -12,8 +13,8 @@ $folderItem = Get-Item -LiteralPath $Folder
 if (-not $folderItem.PSIsContainer) {
     throw "Select a folder, not a file: $Folder"
 }
-if ($Years -eq 0 -and $Days -eq 0 -and $Hours -eq 0) {
-    throw 'Specify a nonzero offset using -Years, -Days, or -Hours.'
+if ($Years -eq 0 -and $Days -eq 0 -and $Hours -eq 0 -and $Minutes -eq 0) {
+    throw 'Specify a nonzero offset using -Years, -Days, -Hours, or -Minutes.'
 }
 
 $culture = [Globalization.CultureInfo]::InvariantCulture
@@ -35,7 +36,7 @@ $plan = @(
 
         $prefix, $stamp, $suffix = $Matches[1], $Matches[2], $Matches[3]
         $time = [datetime]::ParseExact($stamp, 'yyyyMMddHHmmss', $culture)
-        $shifted = $time.AddYears($Years).AddDays($Days).AddHours($Hours)
+        $shifted = $time.AddYears($Years).AddDays($Days).AddHours($Hours).AddMinutes($Minutes)
         $newName = $prefix + $shifted.ToString('yyyyMMddHHmmss', $culture) + $suffix
         if ($newName -ne $file.Name) {
             [pscustomobject]@{
