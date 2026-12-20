@@ -160,6 +160,10 @@ After checking the preview and your backups, repeat with `-Apply`:
 .\Rename-CameraTimestamps.ps1 -Folder '.\saeftinghe-organized\2026-11\cam1' -Days 2 -Hours -3 -Apply
 ```
 
+The script reports its scanning, conflict-checking, and renaming stages. On a
+large or network folder, scanning and checking can take time before any files
+are renamed.
+
 A wrong year is a common camera-setting mistake. For example, if the camera
 recorded 2027 but the images were actually taken in 2026, preview one year back:
 
